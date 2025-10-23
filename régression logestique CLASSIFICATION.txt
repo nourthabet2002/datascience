@@ -1,0 +1,206 @@
+FRONTIERE DE DE DECISION : DROITE QUI PERMET DE DIRE CEST QUOI LA CLASSE 0 ET CEST QUOI LA CLASSE 1  .  EN DESSUS DE LA FRONTIERE DE DECISION CEST LA CLASSE 1 EN DESSOUS CEST LA CLASSE 0
+
+CEST DANS LE CAS LORSQUE ON A 2 FEATURES SEULEMENT LORSQUE CEST PLUS DE 2 FEATURE ON A UNE FORMULE MATHEMATIQUE QUI VA NOUS DIRE QUELLE CLASSES
+
+
+LA REGRESSION LOGESTIQUE EST BASEE SUR LE CALCUL DE LA PROPABILITE
+
+
+LA FONCTION SEGMOID ON LA DONNE LES VALEURS DES X DANS R ET LES VALEURS DE Y ENTRE 0 ET 1 ELLE RETOURNE UNE VALEUR ENTRE 0 ET 1
+
+PLUS ON EST PROCHE DE 1 PLUS ON EST DANS LA CLASSE 1
+PLUS ON EST PROCHE DE 0 PLUS ON EST DANS LA CLASSE 0
+
+
+
+
+
+
+
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
+from sklearn.model_selection import train_test_split
+%matplotlib inline
+
+
+dataset = pd.read_csv("mouse_viral_study.csv") //CHARGER LE DATASET
+dataset
+
+
+
+
+
+X = dataset[['Med_1_mL', 'Med_2_mL']].values   //PREPARER LA MATRICE X CETTE FOIS ON NE VA PAS AJOUTER LA COLOLNES DES 1
+y = dataset[['Virus Present']].values
+
+
+
+
+
+
+dataset.plot.scatter(x='Med_1_mL',y='Med_2_mL', c='Virus Present', colormap='winter')  // AFFICHAGE
+plt.show()
+
+
+                        LE MODELE
+
+
+
+
+//ON FAIT LE SPLIT DES DONNEES
+
+
+x_train, x_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)  
+print(x_test.shape)
+print(y_train.shape)
+print(y_test.shape)
+
+
+//IL FAUT PREPARER LA FONCTION SEGMOIDE: 
+  
+
+def sigmoid(x_train):
+    return 1/ (1 + np.exp(-x_train))
+
+
+
+//INITIALIZATION DYNAMIQUE DES POINTS :ON PREPARE LA MATRICE X ET ON AJOUTE LA COLONE DES 1 PUIS ON PREPARE THETA ON FONTION DE NOMBRE DE COLONE DE LA MATRICE X
+
+
+def inisialization(x_train):
+    W=np.random.rand(x_train.shape[1], 1)
+    b=np.random.randn(1)
+    return(W, b)
+
+
+//ICI THETAH = W1,W2,B
+//LE MODELE CONTIENT DEUX EQUATION LA PREMIERE EST LEQUATION DE Z EST LE A QUI VA NE RETOURNER LE SIGMOID DE Z
+
+
+def modele(x_train,W, b):
+    Z=x_train.dot(W)+b
+    A=sigmoid(Z)
+    return A
+
+
+
+
+FONCTION COUT :
+
+
+def log_loss(y_train, A):
+    return 1/len(y_train) * np.sum(-y_train * np.log(A) - (1 - y_train) * np.log(1 - A))
+
+
+
+CALCUL DE GRADIENT : ICI ON CLALCUL LES DEUX GRADIENTS A LA FOIS LE GRADIENT DE W1 ET LE GRADIENT DE W2 ET POUR LE b
+
+
+def gradients(x_train, A, y_train):
+    dW = 1/len(y_train) * np.dot(x_train.T , A -y_train)
+    db = 1/len(y_train) * np.sum(A - y_train)
+    return(dW,db)
+
+
+
+
+//LA PREDICTION: IL VA RETOURNER VRAI LORSQUE LA VALEUR DE A EST SUPERIEUR A 0.5
+
+
+
+def predict(x_train, W ,b):
+    A= modele(x_train,W,b)
+    print(A)
+    return A >= 0.5
+
+
+// LE MODELE FINAL: ON FAIT APPEL AUX FONCTION QU ON A CREES
+
+
+def regression_logistique(x_train, y_train, learning_rate=0.1, n_iter=10000):
+  # Initialisation
+    W, b = initialisation(x_train)
+    loss_history = []
+  # Entrainement
+    for i in range(n_iter):
+        A = modele(x_train, W, b)
+        loss_history.append(log_loss(y_train, A))
+        W, b = optimisation(x_train, W, b, A, y_train, learning_rate=0.1)
+
+  # Prediction
+    plt.plot(loss_history)
+    plt.xlabel('n_iteration')
+    plt.ylabel('Log_loss')
+    plt.title('Evolution des erreurs')
+    return W,b
+
+
+
+W,b=regression_logistique(x_train, y_train)
+
+
+
+
+
+
+
+
+
+//ON CALCUL LES PREDICTIONS ET LA JUSTESSE DE CETTE PREDICITION // ACCURACY VA COMPARE LES VALEURS REELLES AVEC LES PREDICTIONS
+
+
+from sklearn.metrics import accuracy_score
+y_pred = predict(x_train, W, b)
+print("Accuracy=",accuracy_score(y_train, y_pred))
+
+
+
+
+//POUR TRACER LA FRONTEIRE DE DECISION 
+
+
+
+# Visualiser le dataset
+fig, ax = plt.subplots(figsize=(9, 6))
+ax.scatter(x_train[:,0], x_train[:, 1], c=y_train, cmap='winter')
+
+# Dessiner la frontière de décision
+x_train1 = np.linspace(0, 10, 200)
+x_train2 = ( - W[0] * x_train1 - b) / W[1]
+ax.plot(x_train1, x_train2, c='orange', lw=3)
+
+# Prédire la classe de nouveaux éléments
+
+new_1=np.array([0.1,0.1])
+new_2=np.array([0.8,0.1])
+new_3=np.array([0.9,0.8])
+ax.scatter(new_1[0], new_1[1], c='r')
+ax.scatter(new_2[0], new_2[1], c='r')
+ax.scatter(new_3[0], new_3[1], c='r')
+print(predict(new_1, W, b))
+print(predict(new_2, W, b))
+print(predict(new_3, W, b))
+
+plt.show()
+
+
+
+// AFFICHAGE DE LA MATRICE DE CONFUSION  
+
+#Affichage de la matrice de confusion
+
+from sklearn.metrics import confusion_matrix  : nes2L PROFA XTRAIN WA LA XTEST WNWAREHA LEXEMPLE DE CLASSE W EXEMPLE LDAR
+y_pred = predict(x_train, W, b)
+cm = confusion_matrix(y_train, y_pred)
+print(cm)
+
+
+
+
+ 
+
+
+
